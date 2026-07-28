@@ -129,66 +129,103 @@ function Page() {
         ) : list2.length === 0 ? (
           <div className="p-8 text-center text-sm text-muted-foreground">Nenhum agendamento.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border/60 text-left text-xs uppercase text-muted-foreground">
-                  <th className="px-4 py-3">Cliente</th>
-                  <th className="px-4 py-3">Serviço</th>
-                  <th className="px-4 py-3">
-                    <button type="button" onClick={() => toggleSort("barber")} className="inline-flex items-center font-semibold uppercase hover:text-foreground">
-                      Barbeiro<SortIcon k="barber" />
-                    </button>
-                  </th>
-                  <th className="px-4 py-3">
-                    <button type="button" onClick={() => toggleSort("datetime")} className="inline-flex items-center font-semibold uppercase hover:text-foreground">
-                      Data / Hora<SortIcon k="datetime" />
-                    </button>
-                  </th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list2.map((a: any) => (
-                  <tr key={a.id} className="border-b border-border/40 last:border-0">
-                    <td className="px-4 py-3">
-                      <p className="font-medium">{a.client_name}</p>
-                      {a.client_phone && <p className="text-xs text-muted-foreground">{a.client_phone}</p>}
-                    </td>
-                    <td className="px-4 py-3">
-                      <p>{a.service?.name}</p>
-                      <p className="text-xs text-muted-foreground">{brlCents(a.service?.price_cents ?? 0)}</p>
-                    </td>
-                    <td className="px-4 py-3">{a.barber?.name}</td>
-                    <td className="px-4 py-3">
-                      <p>{formatDateBR(a.appt_date)}</p>
-                      <p className="text-xs text-muted-foreground">{a.start_time.slice(0,5)} — {a.end_time.slice(0,5)}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      {a.status === "confirmado" ? (
-                        <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-primary-glow">Confirmado</span>
-                      ) : (
-                        <span className="rounded-full bg-destructive/20 px-2 py-0.5 text-[10px] font-semibold text-destructive">Cancelado</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex gap-1">
-                        {a.status === "confirmado" && (
-                          <button aria-label="Cancelar" onClick={() => cancelMut.mutate(a.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive">
-                            <X className="h-4 w-4" />
-                          </button>
+          <>
+            {/* Mobile: cards empilhados */}
+            <ul className="divide-y divide-border/40 sm:hidden">
+              {list2.map((a: any) => (
+                <li key={a.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-medium">{a.client_name}</p>
+                        {a.status === "confirmado" ? (
+                          <span className="shrink-0 rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-primary-glow">Confirmado</span>
+                        ) : (
+                          <span className="shrink-0 rounded-full bg-destructive/20 px-2 py-0.5 text-[10px] font-semibold text-destructive">Cancelado</span>
                         )}
-                        <button aria-label="Excluir" onClick={() => setConfirmDelete(a.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive">
-                          <Trash2 className="h-4 w-4" />
-                        </button>
                       </div>
-                    </td>
+                      {a.client_phone && <p className="mt-0.5 text-xs text-muted-foreground">{a.client_phone}</p>}
+                      <p className="mt-2 text-sm">{a.service?.name} <span className="text-muted-foreground">· {brlCents(a.service?.price_cents ?? 0)}</span></p>
+                      <p className="text-xs text-muted-foreground">com {a.barber?.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{formatDateBR(a.appt_date)} · {a.start_time.slice(0,5)} — {a.end_time.slice(0,5)}</p>
+                    </div>
+                    <div className="flex shrink-0 flex-col gap-1">
+                      {a.status === "confirmado" && (
+                        <button aria-label="Cancelar" onClick={() => cancelMut.mutate(a.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive">
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                      <button aria-label="Excluir" onClick={() => setConfirmDelete(a.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {/* Desktop: tabela */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border/60 text-left text-xs uppercase text-muted-foreground">
+                    <th className="px-4 py-3">Cliente</th>
+                    <th className="px-4 py-3">Serviço</th>
+                    <th className="px-4 py-3">
+                      <button type="button" onClick={() => toggleSort("barber")} className="inline-flex items-center font-semibold uppercase hover:text-foreground">
+                        Barbeiro<SortIcon k="barber" />
+                      </button>
+                    </th>
+                    <th className="px-4 py-3">
+                      <button type="button" onClick={() => toggleSort("datetime")} className="inline-flex items-center font-semibold uppercase hover:text-foreground">
+                        Data / Hora<SortIcon k="datetime" />
+                      </button>
+                    </th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Ações</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {list2.map((a: any) => (
+                    <tr key={a.id} className="border-b border-border/40 last:border-0">
+                      <td className="px-4 py-3">
+                        <p className="font-medium">{a.client_name}</p>
+                        {a.client_phone && <p className="text-xs text-muted-foreground">{a.client_phone}</p>}
+                      </td>
+                      <td className="px-4 py-3">
+                        <p>{a.service?.name}</p>
+                        <p className="text-xs text-muted-foreground">{brlCents(a.service?.price_cents ?? 0)}</p>
+                      </td>
+                      <td className="px-4 py-3">{a.barber?.name}</td>
+                      <td className="px-4 py-3">
+                        <p>{formatDateBR(a.appt_date)}</p>
+                        <p className="text-xs text-muted-foreground">{a.start_time.slice(0,5)} — {a.end_time.slice(0,5)}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        {a.status === "confirmado" ? (
+                          <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold text-primary-glow">Confirmado</span>
+                        ) : (
+                          <span className="rounded-full bg-destructive/20 px-2 py-0.5 text-[10px] font-semibold text-destructive">Cancelado</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex gap-1">
+                          {a.status === "confirmado" && (
+                            <button aria-label="Cancelar" onClick={() => cancelMut.mutate(a.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive">
+                              <X className="h-4 w-4" />
+                            </button>
+                          )}
+                          <button aria-label="Excluir" onClick={() => setConfirmDelete(a.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 

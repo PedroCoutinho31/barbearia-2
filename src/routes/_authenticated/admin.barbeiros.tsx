@@ -2,11 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { upsertBarber, deleteBarber, uploadBarberPhoto } from "@/lib/admin.functions";
-import { getPublicCatalog } from "@/lib/booking.functions";
+import { upsertBarber, deleteBarber, uploadBarberPhoto, getAdminCatalog } from "@/lib/admin.functions";
 import { WEEKDAY_SHORT } from "@/lib/barbershop-config";
 import { PageHeader, ConfirmDialog } from "./admin.agendamentos";
-import { Plus, Pencil, Trash2, Upload } from "lucide-react";
+import { Plus, Pencil, Trash2, Upload, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin/barbeiros")({ component: Page });
@@ -25,26 +24,34 @@ const empty: BarberForm = { name: "", role_title: "", photo_url: null, is_active
 
 function Page() {
   const qc = useQueryClient();
-  const catalog = useServerFn(getPublicCatalog);
+  const catalog = useServerFn(getAdminCatalog);
   const upsertFn = useServerFn(upsertBarber);
   const deleteFn = useServerFn(deleteBarber);
-  const { data } = useQuery({ queryKey: ["catalog"], queryFn: () => catalog({}) });
-  const barbers = data?.barbers ?? [];
+  const { data } = useQuery({ queryKey: ["admin", "catalog"], queryFn: () => catalog({}) });
+  const allBarbers = data?.barbers ?? [];
   const services = data?.services ?? [];
   const schedules = data?.schedules ?? [];
   const links = data?.links ?? [];
 
   const [editing, setEditing] = useState<BarberForm | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [tab, setTab] = useState<"ativos" | "inativos">("ativos");
+
+  const barbers = useMemo(
+    () => allBarbers.filter((b: any) => (tab === "ativos" ? b.is_active : !b.is_active)),
+    [allBarbers, tab],
+  );
+  const countActive = allBarbers.filter((b: any) => b.is_active).length;
+  const countInactive = allBarbers.length - countActive;
 
   const upsertMut = useMutation({
     mutationFn: (v: BarberForm) => upsertFn({ data: v }),
-    onSuccess: () => { toast.success("Salvo"); qc.invalidateQueries({ queryKey: ["catalog"] }); setEditing(null); },
+    onSuccess: () => { toast.success("Salvo"); qc.invalidateQueries({ queryKey: ["admin", "catalog"] }); qc.invalidateQueries({ queryKey: ["catalog"] }); setEditing(null); },
     onError: (e: any) => toast.error(e.message),
   });
   const delMut = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id } }),
-    onSuccess: () => { toast.success("Excluído"); qc.invalidateQueries({ queryKey: ["catalog"] }); setConfirmDel(null); },
+    onSuccess: () => { toast.success("Barbeiro desativado"); qc.invalidateQueries({ queryKey: ["admin", "catalog"] }); qc.invalidateQueries({ queryKey: ["catalog"] }); setConfirmDel(null); },
     onError: (e: any) => toast.error(e.message),
   });
 
@@ -57,28 +64,60 @@ function Page() {
     });
   }
 
+  function reactivate(b: any) {
+    const form: BarberForm = {
+      id: b.id, name: b.name, role_title: b.role_title ?? "", photo_url: b.photo_url,
+      is_active: true, sort_order: b.sort_order,
+      schedules: schedules.filter((s: any) => s.barber_id === b.id).map((s: any) => ({ weekday: s.weekday, start_time: s.start_time.slice(0,5), end_time: s.end_time.slice(0,5) })),
+      service_ids: links.filter((l: any) => l.barber_id === b.id).map((l: any) => l.service_id),
+    };
+    upsertMut.mutate(form);
+  }
+
   return (
     <div>
       <PageHeader title="Barbeiros" description="Time, horários de trabalho e serviços que cada um executa."
         actions={<button onClick={() => setEditing(empty)} className="btn-primary !py-2 text-sm"><Plus className="h-4 w-4" />Novo barbeiro</button>} />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {barbers.map((b: any) => {
+      <div className="mt-6 flex items-center gap-2 text-xs">
+        {(["ativos", "inativos"] as const).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={"rounded-full border px-3 py-1.5 font-semibold capitalize transition " + (tab === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground")}
+          >
+            {t} ({t === "ativos" ? countActive : countInactive})
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {barbers.length === 0 ? (
+          <div className="surface-card col-span-full p-8 text-center text-sm text-muted-foreground">
+            {tab === "ativos" ? "Nenhum barbeiro ativo." : "Nenhum barbeiro inativo."}
+          </div>
+        ) : barbers.map((b: any) => {
           const bSched = schedules.filter((s: any) => s.barber_id === b.id).map((s: any) => s.weekday);
           return (
-            <div key={b.id} className="surface-card p-4">
+            <div key={b.id} className={"surface-card p-4 " + (!b.is_active ? "opacity-70" : "")}>
               <div className="flex items-start gap-3">
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-accent">
                   {b.photo_url ? <img src={b.photo_url} alt={b.name} className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center text-2xl">💇‍♂️</div>}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{b.name}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="truncate font-semibold">{b.name}</p>
+                    {!b.is_active && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Inativo</span>}
+                  </div>
                   <p className="truncate text-xs text-muted-foreground">{b.role_title}</p>
-                  {!b.is_active && <span className="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Inativo</span>}
                 </div>
                 <div className="flex flex-col gap-1">
-                  <button onClick={() => startEdit(b)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:bg-accent"><Pencil className="h-4 w-4" /></button>
-                  <button onClick={() => setConfirmDel(b.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+                  <button aria-label="Editar" onClick={() => startEdit(b)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:bg-accent"><Pencil className="h-4 w-4" /></button>
+                  {b.is_active ? (
+                    <button aria-label="Desativar" onClick={() => setConfirmDel(b.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+                  ) : (
+                    <button aria-label="Reativar" onClick={() => reactivate(b)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-primary/60 hover:text-primary"><RotateCcw className="h-4 w-4" /></button>
+                  )}
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-1">
@@ -101,7 +140,7 @@ function Page() {
         />
       )}
       {confirmDel && (
-        <ConfirmDialog title="Excluir barbeiro?" message="Agendamentos associados serão mantidos com o barbeiro removido."
+        <ConfirmDialog title="Desativar barbeiro?" message="O barbeiro deixa de aparecer para novos agendamentos, mas os agendamentos já feitos são mantidos no histórico. Você pode reativá-lo depois na aba 'inativos'."
           onCancel={() => setConfirmDel(null)} onConfirm={() => delMut.mutate(confirmDel)} />
       )}
     </div>

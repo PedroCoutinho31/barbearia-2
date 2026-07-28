@@ -1,12 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { upsertService, deleteService } from "@/lib/admin.functions";
-import { getPublicCatalog } from "@/lib/booking.functions";
+import { upsertService, deleteService, getAdminCatalog } from "@/lib/admin.functions";
 import { brlCents } from "@/lib/format";
 import { PageHeader, ConfirmDialog } from "./admin.agendamentos";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin/servicos")({ component: Page });
@@ -16,23 +15,31 @@ const empty: ServiceForm = { name: "", description: "", price_cents: 0, duration
 
 function Page() {
   const qc = useQueryClient();
-  const catalog = useServerFn(getPublicCatalog);
+  const catalog = useServerFn(getAdminCatalog);
   const upsertFn = useServerFn(upsertService);
   const deleteFn = useServerFn(deleteService);
-  const { data } = useQuery({ queryKey: ["catalog"], queryFn: () => catalog({}) });
-  const services = data?.services ?? [];
+  const { data } = useQuery({ queryKey: ["admin", "catalog"], queryFn: () => catalog({}) });
+  const allServices = data?.services ?? [];
 
   const [editing, setEditing] = useState<ServiceForm | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [tab, setTab] = useState<"ativos" | "inativos">("ativos");
+
+  const services = useMemo(
+    () => allServices.filter((s: any) => (tab === "ativos" ? s.is_active : !s.is_active)),
+    [allServices, tab],
+  );
+  const countActive = allServices.filter((s: any) => s.is_active).length;
+  const countInactive = allServices.length - countActive;
 
   const upsertMut = useMutation({
     mutationFn: (v: ServiceForm) => upsertFn({ data: v }),
-    onSuccess: () => { toast.success("Salvo"); qc.invalidateQueries({ queryKey: ["catalog"] }); setEditing(null); },
+    onSuccess: () => { toast.success("Salvo"); qc.invalidateQueries({ queryKey: ["admin", "catalog"] }); qc.invalidateQueries({ queryKey: ["catalog"] }); setEditing(null); },
     onError: (e: any) => toast.error(e.message),
   });
   const delMut = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { id } }),
-    onSuccess: () => { toast.success("Excluído"); qc.invalidateQueries({ queryKey: ["catalog"] }); setConfirmDel(null); },
+    onSuccess: () => { toast.success("Serviço desativado"); qc.invalidateQueries({ queryKey: ["admin", "catalog"] }); qc.invalidateQueries({ queryKey: ["catalog"] }); setConfirmDel(null); },
     onError: (e: any) => toast.error(e.message),
   });
 
@@ -41,19 +48,41 @@ function Page() {
       <PageHeader title="Serviços" description="Cadastre nome, preço e duração dos serviços."
         actions={<button onClick={() => setEditing(empty)} className="btn-primary !py-2 text-sm"><Plus className="h-4 w-4" />Novo serviço</button>} />
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {services.map((s: any) => (
-          <div key={s.id} className="surface-card p-4">
+      <div className="mt-6 flex items-center gap-2 text-xs">
+        {(["ativos", "inativos"] as const).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={"rounded-full border px-3 py-1.5 font-semibold capitalize transition " + (tab === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground")}
+          >
+            {t} ({t === "ativos" ? countActive : countInactive})
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {services.length === 0 ? (
+          <div className="surface-card col-span-full p-8 text-center text-sm text-muted-foreground">
+            {tab === "ativos" ? "Nenhum serviço ativo." : "Nenhum serviço inativo."}
+          </div>
+        ) : services.map((s: any) => (
+          <div key={s.id} className={"surface-card p-4 " + (!s.is_active ? "opacity-70" : "")}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-semibold">{s.name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-semibold">{s.name}</p>
+                  {!s.is_active && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Inativo</span>}
+                </div>
                 <p className="mt-0.5 text-sm text-muted-foreground line-clamp-2">{s.description}</p>
                 <p className="mt-2 text-xs text-muted-foreground">{s.duration_min} min · {brlCents(s.price_cents)}</p>
-                {!s.is_active && <span className="mt-2 inline-block rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">Inativo</span>}
               </div>
               <div className="flex gap-1">
-                <button onClick={() => setEditing({ ...s })} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:bg-accent"><Pencil className="h-4 w-4" /></button>
-                <button onClick={() => setConfirmDel(s.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+                <button aria-label="Editar" onClick={() => setEditing({ ...s })} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:bg-accent"><Pencil className="h-4 w-4" /></button>
+                {s.is_active ? (
+                  <button aria-label="Desativar" onClick={() => setConfirmDel(s.id)} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-destructive/60 hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
+                ) : (
+                  <button aria-label="Reativar" onClick={() => upsertMut.mutate({ ...s, is_active: true })} className="grid h-8 w-8 place-items-center rounded-lg border border-border hover:border-primary/60 hover:text-primary"><RotateCcw className="h-4 w-4" /></button>
+                )}
               </div>
             </div>
           </div>
@@ -71,8 +100,8 @@ function Page() {
 
       {confirmDel && (
         <ConfirmDialog
-          title="Excluir serviço?"
-          message="O serviço não poderá mais ser agendado. Agendamentos passados são mantidos."
+          title="Desativar serviço?"
+          message="O serviço deixa de aparecer para novos agendamentos, mas os agendamentos já feitos são mantidos no histórico. Você pode reativá-lo depois na aba 'inativos'."
           onCancel={() => setConfirmDel(null)}
           onConfirm={() => delMut.mutate(confirmDel)}
         />

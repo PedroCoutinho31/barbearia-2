@@ -82,9 +82,30 @@ export const deleteService = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => IdInput.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const { error } = await context.supabase.from("services").delete().eq("id", data.id);
+    // Soft delete: mantém o serviço no banco (preserva agendamentos históricos)
+    // mas o remove da agenda pública e das opções de novos agendamentos.
+    const { error } = await context.supabase.from("services").update({ is_active: false }).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+// Catálogo administrativo — inclui itens inativos.
+export const getAdminCatalog = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context);
+    const [barbers, services, schedules, links] = await Promise.all([
+      context.supabase.from("barbers").select("*").order("sort_order"),
+      context.supabase.from("services").select("*").order("sort_order"),
+      context.supabase.from("barber_schedules").select("*"),
+      context.supabase.from("barber_services").select("*"),
+    ]);
+    return {
+      barbers: barbers.data ?? [],
+      services: services.data ?? [],
+      schedules: schedules.data ?? [],
+      links: links.data ?? [],
+    };
   });
 
 // ============ BARBEIROS ============
@@ -131,7 +152,9 @@ export const deleteBarber = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => IdInput.parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const { error } = await context.supabase.from("barbers").delete().eq("id", data.id);
+    // Soft delete: mantém o barbeiro (preserva agendamentos históricos e vínculos)
+    // mas o esconde da agenda pública e da lista de novos agendamentos.
+    const { error } = await context.supabase.from("barbers").update({ is_active: false }).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
