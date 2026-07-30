@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tan
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { config } from "@/lib/barbershop-config";
-import { Calendar, Scissors, Users, Clock, Ban, LogOut, Menu, X, Shield, Settings, Sun, Moon } from "lucide-react";
+import { Calendar, Scissors, Users, Clock, Ban, LogOut, Menu, X, Shield, Settings, Sun, Moon, DollarSign, Package } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -18,7 +18,9 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 const NAV = [
   { to: "/admin/agendamentos", label: "Agendamentos", icon: Calendar },
+  { to: "/admin/financeiro", label: "Financeiro", icon: DollarSign },
   { to: "/admin/servicos", label: "Serviços", icon: Scissors },
+  { to: "/admin/produtos", label: "Produtos", icon: Package },
   { to: "/admin/barbeiros", label: "Barbeiros", icon: Users },
   { to: "/admin/horarios", label: "Horários", icon: Clock },
   { to: "/admin/bloqueios", label: "Bloqueios", icon: Ban },

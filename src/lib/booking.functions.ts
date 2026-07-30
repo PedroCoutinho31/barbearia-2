@@ -115,7 +115,10 @@ export const createAppointment = createServerFn({ method: "POST" })
         start_time: data.time,
         end_time: endTime,
         status: "confirmado",
-      })
+        // Preço "congelado" no momento do agendamento — evita distorcer o histórico
+        // financeiro quando o preço do serviço mudar depois.
+        service_price_cents: svcRes.data.price_cents,
+      } as any)
       .select("id, manage_token")
       .single();
     if (error) throw new Error(error.message);
