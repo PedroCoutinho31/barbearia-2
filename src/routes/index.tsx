@@ -76,7 +76,7 @@ function Hero({ barbersCount, servicesCount }: { barbersCount: number; servicesC
         <dl className="mt-10 grid grid-cols-3 gap-3 text-center sm:max-w-md">
           <Stat label="Barbeiros" value={String(barbersCount)} />
           <Stat label="Serviços" value={String(servicesCount)} />
-          <Stat label="Avaliação" value="4.9" />
+          <Stat label="Avaliação" value="5.0" />
         </dl>
       </div>
     </section>
