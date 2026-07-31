@@ -38,7 +38,7 @@ export type BarbershopConfig = {
 
 export const config: BarbershopConfig = {
   brand: {
-    name: "Sr Berro Barbearia",
+    name: "Shelby's Barbearia",
     tagline: "Agende seu corte",
     logoEmoji: "💈",
     heroImage: heroImg,
@@ -48,16 +48,16 @@ export const config: BarbershopConfig = {
   contact: {
     phone: "(12) 991375580",
     whatsapp: "5512991375580",
-    instagram: "SrBerroBarbearia",
-    email: "Srberroexemplo@gmail.com",
+    instagram: "ShelbysBarbearia",
+    email: "Shelbysexemplo@gmail.com",
   },
   location: {
-    address: "Rua Augusta, 1234 — Consolação",
+    address: "Rua Dr. Monteiro César 260",
     city: "São Paulo, SP",
     mapEmbedUrl:
-      "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3674.353970210821!2d-45.479187499999995!3d-22.9371875!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94ccf014fa8b11a3%3A0xf44ec1fe0187242!2sSr.%20Berro%20-%20Barbearia!5e0!3m2!1spt-BR!2sbr!4v1785173243533!5m2!1spt-BR!2sbr",
+      "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d459.33706914613464!2d-45.460967701816294!3d-22.92456068795758!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x94ccf179ee346707%3A0x15cbe160d02f379c!2sBarbearia%20Shelbys!5e0!3m2!1spt-BR!2sbr!4v1785523056134!5m2!1spt-BR!2sbr",
     mapLinkUrl:
-      "https://www.google.com/maps/place/Sr.+Berro+-+Barbearia/@-22.9371875,-45.4791875,17z/data=!3m1!4b1!4m6!3m5!1s0x94ccf014fa8b11a3:0xf44ec1fe0187242!8m2!3d-22.9371875!4d-45.4791875!16s%2Fg%2F11c6cnwscx?entry=ttu&g_ep=EgoyMDI2MDcyMi4wIKXMDSoASAFQAw%3D%3D",
+      "https://www.google.com/maps/place/Barbearia+Shelbys/@-22.9245607,-45.4609677,20z/data=!4m14!1m7!3m6!1s0x94ccf179ee346707:0x15cbe160d02f379c!2sBarbearia+Shelbys!8m2!3d-22.9245576!4d-45.4610019!16s%2Fg%2F11xd4d12b3!3m5!1s0x94ccf179ee346707:0x15cbe160d02f379c!8m2!3d-22.9245576!4d-45.4610019!16s%2Fg%2F11xd4d12b3?entry=ttu&g_ep=EgoyMDI2MDcyOS4wIKXMDSoASAFQAw%3D%3D",
   },
   gallery: [
     { src: gallery1, alt: "Corte degradê com máquina" },

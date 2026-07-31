@@ -72,14 +72,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Sr Berro Barbearia — Barbearia & Agendamento Online" },
+      { title: "Shelby's Barbearia — Barbearia & Agendamento Online" },
       {
         name: "description",
         content:
           "Barbearia moderna com agendamento online. Escolha barbeiro, serviço, data e horário em poucos toques.",
       },
       { name: "theme-color", content: "#0a0a1a" },
-      { property: "og:title", content: "Sr Berro Barbearia — Barbearia & Agendamento Online" },
+      { property: "og:title", content: "Shelby's  Barbearia — Barbearia & Agendamento Online" },
       {
         property: "og:description",
         content:
